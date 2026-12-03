@@ -233,6 +233,44 @@ console.log('— 不洗牌连局牌堆守恒 —');
   eq('连打 20 局牌堆始终守恒', bad, 0);
 }
 
+console.log('— 出牌记录 lastPlay（两家过牌后仍可显示）—');
+{
+  // 直接操纵状态机：地主先出，另两家都过，桌面清空但 lastPlay 应保留
+  const g = D.createGame({ seat: 0, diff: 'hard' });
+  g.bid(0, 3); g.runAiBids(); g.settleBid();
+  const st = g.state;
+  eq('开局 lastPlay 为空', st.lastPlay, null);
+
+  // 地主（可能不是我）先出一张最小单张
+  const first = st.turn;
+  const hand = st.hands[first];
+  const one = [hand[hand.length - 1]];
+  const r1 = g.play(first, one);
+  ok('首出成功', r1.ok, r1.error);
+  ok('出牌后 lastPlay 有值', !!st.lastPlay);
+  eq('lastPlay 记录座位', st.lastPlay.seat, first);
+  eq('lastPlay 记录张数', st.lastPlay.cards.length, 1);
+
+  // 另两家依次过牌
+  const s1 = (first + 1) % 3, s2 = (first + 2) % 3;
+  const p1 = g.pass(s1), p2 = g.pass(s2);
+  ok('第一家过牌成功', p1.ok, p1.error);
+  ok('第二家过牌成功', p2.ok, p2.error);
+
+  eq('两家过牌后 table 清空（规则需要）', st.table, null);
+  ok('两家过牌后 lastPlay 仍保留（否则玩家什么都看不到）', !!st.lastPlay);
+  eq('lastPlay 仍是刚才那一手', st.lastPlay.seat, first);
+  eq('清空后轮到最初出牌者自由出牌', st.turn, first);
+
+  // 新一轮出牌后 lastPlay 被覆盖
+  const hand2 = st.hands[first];
+  const r2 = g.play(first, [hand2[hand2.length - 1]]);
+  if (r2.ok) {
+    eq('新一轮出牌后 lastPlay 更新', st.lastPlay.cards.length, 1);
+    ok('lastPlay 与 table 指向同一手', st.lastPlay.seat === st.table.seat);
+  }
+}
+
 console.log('— AI 基本行为 —');
 {
   // 首出必须合法

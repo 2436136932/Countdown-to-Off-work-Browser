@@ -1134,13 +1134,13 @@
       .ddz-card.joker { color: rgba(198, 108, 100, calc(0.45 + 0.45 * var(--stone-ink))); }
       .ddz-card.joker .rank { font-size: 9.5px; top: 3px; }
       .ddz-card.joker .suit { font-size: 9px; top: 15px; }
-      /* 中央区的小牌 */
-      .ddz-played .ddz-card { width: 25px; height: 36px; }
-      .ddz-played .ddz-card .rank { font-size: 10px; top: 1px; left: 2.5px; }
-      .ddz-played .ddz-card .suit { font-size: 8px; top: 12px; left: 3px; }
-      .ddz-played .ddz-card .big-suit { font-size: 11px; }
-      .ddz-played .ddz-card.joker .rank { font-size: 8.5px; }
-      .ddz-played .ddz-card.joker .suit { font-size: 8px; top: 12.5px; }
+      /* 中央区的小牌：比手牌略放大，因为「对手出了什么」是关键信息 */
+      .ddz-played .ddz-card { width: 28px; height: 40px; }
+      .ddz-played .ddz-card .rank { font-size: 11px; top: 1.5px; left: 3px; }
+      .ddz-played .ddz-card .suit { font-size: 9px; top: 13.5px; left: 3.5px; }
+      .ddz-played .ddz-card .big-suit { font-size: 12px; }
+      .ddz-played .ddz-card.joker .rank { font-size: 9px; top: 2.5px; }
+      .ddz-played .ddz-card.joker .suit { font-size: 8.5px; top: 14px; }
 
       /* 我的手牌：重叠排布，可点选 */
       .ddz-hand {
@@ -2307,16 +2307,23 @@
     }
 
     // 中央出牌区
+    // 关键：st.table 在「两家都过」后会被清空（规则需要），但玩家仍要看到刚才谁出了什么，
+    // 所以桌面为空时回退显示 st.lastPlay，并明确标注「上一轮」避免误以为还要压。
     const playedEl = $('ddz-played');
     const labelEl = $('ddz-center-label');
     if (playedEl) {
       playedEl.innerHTML = '';
-      if (st.table) {
-        for (const id of st.table.cards) playedEl.appendChild(ddzCardEl(id, true));
+      const show = st.table || st.lastPlay;
+      if (show) {
+        for (const id of show.cards) playedEl.appendChild(ddzCardEl(id, true));
         if (labelEl) {
-          const combo = st.table.combo;
-          labelEl.textContent = ddzSeatName(st.table.seat, me) + ' 出 · '
-            + (DDZ.TYPE_CN[combo.type] || '') + '（' + st.table.cards.length + ' 张）';
+          const combo = show.combo;
+          const who = ddzSeatName(show.seat, me);
+          const kind = DDZ.TYPE_CN[combo.type] || '';
+          const cnt = show.cards.length;
+          labelEl.textContent = st.table
+            ? `${who} 出 · ${kind}（${cnt} 张）`
+            : `上一轮 ${who} 出 · ${kind}（${cnt} 张）· 本轮自由出牌`;
         }
       } else if (labelEl) {
         if (st.phase === 'bid') labelEl.textContent = '叫分阶段 · 请叫分';
@@ -2407,7 +2414,7 @@
       }
       ddzRender();
       ddzAiLoop();
-    }, 620);
+    }, 720);   // 720ms：留出足够时间让玩家看清对手出了什么牌
   }
 
   function ddzFinish() {

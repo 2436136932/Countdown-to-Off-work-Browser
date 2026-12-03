@@ -681,7 +681,8 @@ const DDZ = (() => {
       bottom: [],
       landlord: -1,
       turn: 0,
-      table: null,             // { seat, cards, combo }
+      table: null,             // { seat, cards, combo } 当前待压的牌；两家过牌后清空
+      lastPlay: null,          // { seat, cards, combo } 最后一次出牌，永不清空（仅用于 UI 显示）
       passCount: 0,
       history: [],             // 本局出牌 [{seat, cards}]
       bids: [],                // 叫分记录
@@ -713,6 +714,7 @@ const DDZ = (() => {
       st.landlord = -1;
       st.turn = mySeat;
       st.table = null;
+      st.lastPlay = null;
       st.passCount = 0;
       st.history = [];
       st.winner = null;
@@ -779,6 +781,8 @@ const DDZ = (() => {
 
       st.hands[seat] = rest;
       st.table = { seat, cards: cards.slice(), combo };
+      // lastPlay 只用于 UI：两家过牌后 table 会被清空，但玩家仍需看到「刚才谁出了什么」
+      st.lastPlay = { seat, cards: cards.slice(), combo };
       st.history.push({ seat, cards: cards.slice() });
       st.passCount = 0;
 
@@ -800,7 +804,9 @@ const DDZ = (() => {
       if (st.table.seat === seat) return { ok: false, error: '轮到你自由出牌' };
 
       st.passCount++;
-      // 另两家都过 → 桌面清空，由最后出牌者开新轮
+      // 另两家都过 → 桌面清空，由最后出牌者开新轮。
+      // 注意：table 清空是规则需要（新一轮必须自由出牌），但 lastPlay 保留，
+      // 否则玩家会「什么都没看到」就轮到自己了。
       if (st.passCount >= 2) {
         st.turn = st.table.seat;
         st.table = null;
