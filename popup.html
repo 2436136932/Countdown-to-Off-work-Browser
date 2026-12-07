@@ -153,6 +153,24 @@
     padding: 10px 0;
     color: var(--text-secondary);
   }
+  /* 标签下的本月剩余上班天数小签（倒计时上方、紧跟 eyebrow） */
+  .month-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 5px;
+    padding: 2.5px 9px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .month-chip .mc-num { font-weight: 700; }
+  .month-chip .mc-sub { font-weight: 500; opacity: .72; }
   /* 仪式感日的下班庆祝文案（渐变高光） */
   .countdown.celebrate {
     font-size: 30px;
@@ -518,6 +536,13 @@
       <div class="eyebrow" id="status">距离下班还有</div>
     </div>
     <div class="countdown" id="countdown">--:--:--</div>
+    <!-- 本月剩余上班天数（紧跟倒计时，同属"时间"信息区） -->
+    <div class="status-badge-wrap" id="month-work-wrap">
+      <span class="month-chip" id="month-work">
+        本月还剩 <span class="mc-num" id="month-work-num">--</span> 个上班日
+        <span class="mc-sub" id="month-work-sub"></span>
+      </span>
+    </div>
 
     <div class="progress-wrap" id="progress-wrap">
       <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>

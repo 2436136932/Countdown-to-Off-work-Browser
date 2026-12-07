@@ -121,5 +121,33 @@ const MON_THU = { ...BASE, workdays: [1, 2, 3, 4] };
 t('thu is last when mon-thu', CORE.snapshot(new Date(2026, 7, 27, 10, 0), MON_THU).isLastWorkdayOfWeek, true);
 t('thu ceremony when mon-thu', CORE.snapshot(new Date(2026, 7, 27, 10, 0), MON_THU).ceremony && CORE.snapshot(new Date(2026, 7, 27, 10, 0), MON_THU).ceremony.kind, 'week-end');
 
+/* ============ 3. 本月剩余上班天数 ============ */
+// 2026-12：23 个上班日（无节假日）
+const mw = (y, mo, d, h, cfg) => CORE.workdaysRemainingInMonth(new Date(y, mo, d, h), cfg || BASE);
+
+t('12月总上班日 23', mw(2026, 11, 7, 10).total, 23);
+t('周一 10:00 含今天 → 剩 19', mw(2026, 11, 7, 10).remaining, 19);
+t('周一 20:00 已下班 → 剩 18', mw(2026, 11, 7, 20).remaining, 18);
+t('周一 10:00 todayCounts', mw(2026, 11, 7, 10).todayCounts, true);
+t('周一 20:00 不算今天', mw(2026, 11, 7, 20).todayCounts, false);
+t('月初 1 号剩全月', mw(2026, 11, 1, 10).remaining, 23);
+t('月末 31 号剩 1 天', mw(2026, 11, 31, 10).remaining, 1);
+t('周六不额外计入今天', mw(2026, 11, 5, 10).todayCounts, false);
+// 守恒：已上 + 还剩 == 全月
+{
+  const r = mw(2026, 11, 7, 10);
+  t('守恒 passed+remaining=total', r.passed + r.remaining, r.total);
+}
+// 2 月有春节：上班日明显更少
+const feb = mw(2026, 1, 10, 10);
+t('2月含春节，上班日 < 23', feb.total < 23, true);
+t('2月 total 为正', feb.total > 0, true);
+// snapshot 里带出该字段
+t('snapshot.monthWork 存在', !!CORE.snapshot(new Date(2026, 11, 7, 10), BASE).monthWork, true);
+t('snapshot.monthWork.remaining', CORE.snapshot(new Date(2026, 11, 7, 10), BASE).monthWork.remaining, 19);
+// 自定义工作日（单休：周一~周六）
+const SIX_DAY = { ...BASE, workdays: [1, 2, 3, 4, 5, 6] };
+t('单休制剩余天数更多', mw(2026, 11, 7, 10, SIX_DAY).remaining > mw(2026, 11, 7, 10).remaining, true);
+
 console.log(fail === 0 ? ('ALL PASS: ' + pass + ' assertions') : ('FAILED: ' + fail));
 process.exit(fail ? 1 : 0);

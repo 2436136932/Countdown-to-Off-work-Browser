@@ -481,6 +481,36 @@ const CORE = (() => {
     return Math.round(c.dailyIncome * discount * 100) / 100;
   }
 
+  /**
+   * 本月剩余上班天数。
+   * 口径：从今天起算到月底的上班日（工作日 + 调休补班 − 法定假）。
+   * 若今天本身是上班日但已经下班（now >= 下班时间），今天不再计入剩余。
+   * @returns {{remaining:number, total:number, passed:number, todayCounts:boolean}}
+   */
+  function workdaysRemainingInMonth(now = new Date(), cfg) {
+    const c = cfg || DEFAULTS;
+    const y = now.getFullYear(), m = now.getMonth();
+    const total = workdaysInMonth(y, m, c);
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    const shift = effectiveShift(now, c);
+    // 今天是否仍需上班：上班日且尚未到下班时间
+    const todayCounts = isWorkDate(now, c) && now < shift.end;
+
+    let remaining = 0;
+    for (let d = now.getDate(); d <= lastDay; d++) {
+      const day = new Date(y, m, d);
+      if (!isWorkDate(day, c)) continue;
+      if (d === now.getDate() && !todayCounts) continue;
+      remaining++;
+    }
+    return {
+      remaining,
+      total,
+      passed: Math.max(0, total - remaining),
+      todayCounts,
+    };
+  }
+
   /* ---------- 自定义倒数日 ---------- */
 
   /** _key() 定义于上方查询表区（y-m-d）。这里算目标日零点与今天的差值天数。 */
@@ -647,6 +677,7 @@ const CORE = (() => {
       preHoliday,
       preHolidayName,
     });
+    const monthWork = workdaysRemainingInMonth(now, cfg);
 
     return {
       status,
@@ -656,6 +687,7 @@ const CORE = (() => {
       cards,
       eventCard,
       weekRemaining: weekHoursRemaining(now, cfg),
+      monthWork,
       isLastWorkdayOfWeek,
       preHoliday,
       preHolidayName,
@@ -704,6 +736,7 @@ const CORE = (() => {
     nextHoliday, isHolidayToday,
     monthMatrix, monthFestivals,
     workdaysInMonth, effectiveDailyIncome,
+    workdaysRemainingInMonth,
     nextEvent, daysUntil,
     badgeText, snapshot,
     inFocusTime, weekHoursRemaining,

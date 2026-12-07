@@ -127,6 +127,28 @@ function render() {
       elCd.classList.remove('rest-state');
     }
 
+    /* 本月剩余上班天数（紧跟倒计时） */
+    const mw = snap.monthWork;
+    const mwWrap = $('month-work-wrap');
+    if (mw && mwWrap) {
+      mwWrap.style.display = '';
+      $('month-work-num').textContent = mw.remaining;
+      // 副文案：已上 / 全月，让人一眼知道进度
+      const sub = $('month-work-sub');
+      if (sub) {
+        sub.textContent = mw.remaining > 0
+          ? `（已上 ${mw.passed}/${mw.total}）`
+          : `（全月 ${mw.total} 天已上完）`;
+      }
+      const tip = `本月共 ${mw.total} 个上班日 · 已上 ${mw.passed} 天 · 还剩 ${mw.remaining} 天`
+        + (mw.todayCounts ? '（含今天）' : '');
+      mwWrap.title = tip;
+      const chip = $('month-work');
+      if (chip) chip.title = tip;
+    } else if (mwWrap) {
+      mwWrap.style.display = 'none';
+    }
+
     /* 今日进度条 (Apple Pill Capsule) */
     const barWrap = $('progress-wrap');
     if (snap.progress !== null && cfg.showProgress !== false) {
