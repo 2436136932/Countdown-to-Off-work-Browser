@@ -175,9 +175,10 @@ function previewTheme(overrides = {}) {
 
 /* ---------- 卡片自定义（排序 + 显隐） ---------- */
 const CARD_NAMES = {
-  payday: '发薪', friday: '周五', holiday: '节日', income: '今天赚了',
+  payday: '发薪', friday: '周五', holiday: '节日',
+  monthWork: '本月剩', income: '今天赚了',
 };
-let cardsOrder = ['payday', 'friday', 'holiday', 'income'];
+let cardsOrder = ['payday', 'friday', 'holiday', 'monthWork', 'income'];
 let cardsHidden = new Set();
 
 function renderCardsEditor() {

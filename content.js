@@ -577,10 +577,10 @@
       // 渲染小方块（发薪、周五、节假日、自定义纪念日）
       const grid = shadowRoot.getElementById('isl-grid');
       const cardList = [];
-      // cfg.cards 兜底：undefined/null/空数组都 fallback 到默认 4 项
+      // cfg.cards 兜底：undefined/null/空数组都 fallback 到默认项
       const cardsArr = (Array.isArray(currentCfg.cards) && currentCfg.cards.length > 0)
         ? currentCfg.cards
-        : ['payday', 'friday', 'holiday', 'income'];
+        : ['payday', 'friday', 'holiday', 'monthWork', 'income'];
       const activeKeys = cardsArr.filter(k => k !== 'income');
       // value 为 null/undefined 的卡片（如当年已无法定假日的「节日」卡）直接跳过，避免渲染成 "null 天"
       const usable = c => !!(c && c.value !== null && c.value !== undefined);
@@ -596,7 +596,7 @@
       grid.innerHTML = '';
       // 兜底：若仍为空，强制渲染可用的默认小方块（避免 grid 全空让用户以为功能坏了）
       if (cardList.length === 0 && snap.cards) {
-        ['payday', 'friday', 'holiday'].forEach(k => {
+        ['payday', 'friday', 'holiday', 'monthWork'].forEach(k => {
           if (usable(snap.cards[k])) cardList.push(snap.cards[k]);
         });
       }

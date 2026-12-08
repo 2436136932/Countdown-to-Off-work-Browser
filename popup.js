@@ -127,28 +127,6 @@ function render() {
       elCd.classList.remove('rest-state');
     }
 
-    /* 本月剩余上班天数（紧跟倒计时） */
-    const mw = snap.monthWork;
-    const mwWrap = $('month-work-wrap');
-    if (mw && mwWrap) {
-      mwWrap.style.display = '';
-      $('month-work-num').textContent = mw.remaining;
-      // 副文案：已上 / 全月，让人一眼知道进度
-      const sub = $('month-work-sub');
-      if (sub) {
-        sub.textContent = mw.remaining > 0
-          ? `（已上 ${mw.passed}/${mw.total}）`
-          : `（全月 ${mw.total} 天已上完）`;
-      }
-      const tip = `本月共 ${mw.total} 个上班日 · 已上 ${mw.passed} 天 · 还剩 ${mw.remaining} 天`
-        + (mw.todayCounts ? '（含今天）' : '');
-      mwWrap.title = tip;
-      const chip = $('month-work');
-      if (chip) chip.title = tip;
-    } else if (mwWrap) {
-      mwWrap.style.display = 'none';
-    }
-
     /* 今日进度条 (Apple Pill Capsule) */
     const barWrap = $('progress-wrap');
     if (snap.progress !== null && cfg.showProgress !== false) {
@@ -222,7 +200,7 @@ function renderCards(snap, cfg) {
     }
     const c = snap.cards[key];
     if (c && c.value !== null) {
-      items.push({ label: c.label, value: c.value + ' 天', isEvent: false });
+      items.push({ label: c.label, value: c.value + ' 天', isEvent: false, key });
     }
   }
 
@@ -243,6 +221,13 @@ function renderCards(snap, cfg) {
   items.forEach(item => {
     const card = document.createElement('div');
     card.className = 'widget-card' + (item.isEvent ? ' event' : '');
+
+    // 「本月剩」卡补一个悬停明细：共 / 已上 / 还剩，信息量比格子里大
+    if (item.key === 'monthWork' && snap.monthWork) {
+      const mw = snap.monthWork;
+      card.title = `本月共 ${mw.total} 个上班日 · 已上 ${mw.passed} 天 · 还剩 ${mw.remaining} 天`
+        + (mw.todayCounts ? '（含今天）' : '');
+    }
 
     const lbl = document.createElement('span');
     lbl.className = 'widget-label';

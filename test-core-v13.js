@@ -40,8 +40,9 @@ t('event yearly rollover', CORE.nextEvent(today, [{ name: 'd', date: '2025-08-20
 t('progress 13:30 = 50%', +(CORE.snapshot(new Date(2026, 7, 27, 13, 30), BASE).progress.toFixed(4)), 0.5);
 t('progress weekend null', CORE.snapshot(new Date(2026, 7, 29), BASE).progress, null);
 
-// 4. snapshot 兼容测试
-t('snapshot cards complete', Object.keys(CORE.snapshot(today, BASE).cards).length, 4);
+// 4. snapshot 兼容测试（v1.9 起新增 monthWork 卡，共 5 项）
+t('snapshot cards complete', Object.keys(CORE.snapshot(today, BASE).cards).length, 5);
+t('snapshot cards 含 monthWork', !!CORE.snapshot(today, BASE).cards.monthWork, true);
 
 console.log(fail === 0 ? ('ALL PASS: ' + pass + ' assertions') : ('FAILED: ' + fail));
 process.exit(fail ? 1 : 0);

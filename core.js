@@ -46,7 +46,7 @@ const CORE = (() => {
     texture: 'none',             // none | dots | noise
     glassOpacity: 65,            // 卡片毛玻璃不透明度 (10~100，默认 65，透出精美背景)
     glassColor: '',              // 自定义玻璃底色（hex，如 #a7c7ff）；留空 = 跟随主题白/黑，纯透明玻璃
-    cards: ['payday', 'friday', 'holiday', 'income'],  // 显示顺序（income 受 showIncome 二次控制）
+    cards: ['payday', 'friday', 'holiday', 'monthWork', 'income'],  // 显示顺序（income 受 showIncome 二次控制）
     events: [],                  // 自定义倒数日 [{name, date:'YYYY-MM-DD', repeatYearly?}]
     eventSlot: 'holiday',        // 第几张卡被倒数日替换（找不到该卡则追加在末尾）：'none'|卡片key
   };
@@ -650,10 +650,12 @@ const CORE = (() => {
       progress = Math.max(0, Math.min(1, elapsedEffectiveMs(now, shift) / shift.effectiveMs));
     }
 
+    const monthWorkStat = workdaysRemainingInMonth(now, cfg);
     const cards = {
       payday: { label: '发薪', value: daysToPayday(now, cfg.payday), unit: '天' },
       friday: { label: '周五', value: daysToFriday(now), unit: '天' },
       holiday: { label: nh ? nh.name : '节日', value: daysToHoliday(now), unit: '天' },
+      monthWork: { label: '本月剩', value: monthWorkStat.remaining, unit: '天' },
       income: { label: '今天赚了', value: earnedToday(now, cfg).toFixed(2), unit: '¥' },
     };
 

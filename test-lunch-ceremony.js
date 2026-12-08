@@ -149,5 +149,24 @@ t('snapshot.monthWork.remaining', CORE.snapshot(new Date(2026, 11, 7, 10), BASE)
 const SIX_DAY = { ...BASE, workdays: [1, 2, 3, 4, 5, 6] };
 t('单休制剩余天数更多', mw(2026, 11, 7, 10, SIX_DAY).remaining > mw(2026, 11, 7, 10).remaining, true);
 
+/* ============ 4. 本月剩卡片进入小组件网格 ============ */
+{
+  // 默认卡片顺序包含 monthWork，且排在节日之后、今天赚了之前
+  t('DEFAULTS.cards 含 monthWork', CORE.DEFAULTS.cards.includes('monthWork'), true);
+  t('monthWork 在 income 之前', CORE.DEFAULTS.cards.indexOf('monthWork') < CORE.DEFAULTS.cards.indexOf('income'), true);
+  // snapshot.cards 里有该卡，值等于剩余天数
+  const s = CORE.snapshot(new Date(2026, 11, 8, 11, 30), BASE);
+  t('snapshot.cards.monthWork 存在', !!s.cards.monthWork, true);
+  t('卡片 label', s.cards.monthWork.label, '本月剩');
+  t('卡片 unit', s.cards.monthWork.unit, '天');
+  t('卡片值 = 剩余天数', s.cards.monthWork.value, s.monthWork.remaining);
+  // 有假期的月份，4 张卡都能显示（节日卡不为 null）
+  const s2 = CORE.snapshot(new Date(2026, 8, 28, 11, 30), BASE);
+  const keys = CORE.DEFAULTS.cards.filter(k => k !== 'income');
+  const shown = keys.filter(k => s2.cards[k] && s2.cards[k].value !== null);
+  t('2026-09-28 可显示 4 张卡', shown.length, 4);
+  t('4 张卡含 monthWork', shown.includes('monthWork'), true);
+}
+
 console.log(fail === 0 ? ('ALL PASS: ' + pass + ' assertions') : ('FAILED: ' + fail));
 process.exit(fail ? 1 : 0);
