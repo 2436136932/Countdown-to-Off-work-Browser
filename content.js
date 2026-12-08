@@ -470,7 +470,12 @@
   async function tick() {
     if (!isVisible || !islandEl) return;
     try {
-      if (!currentCfg) currentCfg = await CORE.loadConfig();
+      if (!currentCfg) {
+        // 关键：悬浮岛也是独立的 CORE 实例，必须自己加载节假日缓存，
+        // 否则只会用内置 2026 表，「节日」卡在 2026 假期过完后会消失。
+        if (CORE.loadHolidayCache) await CORE.loadHolidayCache();
+        currentCfg = await CORE.loadConfig();
+      }
       const now = new Date();
       const snap = CORE.snapshot(now, currentCfg);
       const themeRes = THEME.resolveTheme(currentCfg);
@@ -662,6 +667,12 @@
     if (area === 'sync') {
       currentCfg = await CORE.loadConfig();
       if (isVisible) tick();
+    } else if (area === 'local' && changes.holidayCache) {
+      // 节假日缓存更新（用户点了「立即更新」）→ 立即应用，不必等页面刷新
+      if (CORE.applyCachedDays && changes.holidayCache.newValue) {
+        CORE.applyCachedDays(changes.holidayCache.newValue);
+        if (isVisible) tick();
+      }
     }
   });
 

@@ -187,6 +187,37 @@ const CORE = (() => {
     }
   }
 
+  /**
+   * 从 chrome.storage.local 读取并应用节假日缓存，返回是否成功应用。
+   *
+   * 为什么需要它：applyCachedDays 之前只在 background.js 里调用，而 popup / content /
+   * options 各自持有独立的 CORE 实例，从不读缓存 —— 结果设置页显示「已同步 2026/2027」，
+   * 弹窗与悬浮岛却仍用内置的 2026 硬编码表（2026 假期过完后「节日」卡直接消失）。
+   * 所有页面启动时都应调用本函数。
+   */
+  let _cacheLoaded = null;
+  function loadHolidayCache() {
+    if (_cacheLoaded) return _cacheLoaded;   // 同页只加载一次
+    _cacheLoaded = (async () => {
+      try {
+        if (typeof chrome === 'undefined' || !chrome.storage?.local) return false;
+        const store = await chrome.storage.local.get('holidayCache');
+        const cache = store && store.holidayCache;
+        if (!cache) return false;
+        applyCachedDays(cache);
+        return _extraDaysList.length > 0;
+      } catch {
+        return false;
+      }
+    })();
+    return _cacheLoaded;
+  }
+
+  /** 缓存里覆盖的年份（升序），供 UI 判断数据是否够用 */
+  function cachedYears() {
+    return _extraDaysList.map(j => j.year).filter(y => Number.isFinite(y)).sort();
+  }
+
   /* ---------- 存取 ---------- */
   async function loadConfig() {
     try {
@@ -745,6 +776,7 @@ const CORE = (() => {
     lunchInfo, buildCeremony,
     validHM, effectiveShift,
     syncHolidays, applyCachedDays, extraDaysList, REMOTE_URLS,
+    loadHolidayCache, cachedYears,
     /** 诊断：查询表实际重建次数（缓存是否生效） */
     mapBuildCount: () => _mapBuilds,
   };

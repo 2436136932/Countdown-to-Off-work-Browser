@@ -143,6 +143,39 @@ new Function(fs.readFileSync(path.join(__dirname, 'background.js'), 'utf8'))();
   for (let i = 0; i < 50; i++) coreFresh.snapshot(new Date(2026, 7, 27, 13, 30), cfg);
   t('50 次 snapshot 不重复重建查询表', coreFresh.mapBuildCount() - base, 0);
 
+  // 5.5 loadHolidayCache：popup / content 这类独立页面必须能自己读回缓存
+  // （回归：曾经只有 background 调用 applyCachedDays，导致设置页显示「已同步 2026/2027」
+  //   而弹窗与悬浮岛仍用内置表，2026 假期过完后「节日」卡直接消失）
+  {
+    const corePage = new Function(fs.readFileSync(path.join(__dirname, 'core.js'), 'utf8') + '; return CORE;')();
+    // 用一个只有 local.holidayCache 的 chrome 桩模拟页面环境
+    global.chrome = {
+      storage: {
+        local: { get: async (k) => (k === 'holidayCache' ? { holidayCache: cache } : {}) },
+        sync: { get: async (d) => d, set: async () => {} },
+      },
+    };
+    const applied = await corePage.loadHolidayCache();
+    t('loadHolidayCache 返回 true', applied, true);
+    t('loadHolidayCache 后年份可用', corePage.cachedYears().length >= 2, true);
+    // 二次调用走缓存，不重复读 storage
+    t('loadHolidayCache 幂等', await corePage.loadHolidayCache(), true);
+
+    // 关键：2026 年假期过完后，有 2027 数据时「节日」卡必须不为 null
+    const pageCfg = { ...corePage.DEFAULTS };
+    const s = corePage.snapshot(new Date(2026, 11, 8, 11, 30), pageCfg);
+    ok('加载缓存后「节日」卡有值（不再因 2026 假期过完而消失）', s.cards.holiday.value !== null,
+      JSON.stringify(s.cards.holiday));
+    ok('nextHoliday 不为 null', corePage.nextHoliday(new Date(2026, 11, 8, 11, 30)) !== null);
+    // 2027 的节日也应被识别
+    const y27 = cache.years.find(j => j.year === 2027);
+    if (y27) {
+      t('2027 元旦识别为假日', corePage.getDayInfo(new Date(2027, 0, 1), pageCfg).kind, 'holiday');
+    }
+    // 还原桩，避免影响后续断言
+    global.chrome = env.chrome;
+  }
+
   // 6. 提醒实际能发出来（仅在今天是工作日时校验，避免周末跑测失败）
   const today = new Date();
   const worksToday = ['workday', 'makeup'].includes(CORE.getDayInfo(today).kind);

@@ -8,11 +8,25 @@ const $ = id => document.getElementById(id);
  * 旧实现每秒调用一次 CORE.loadConfig()（每次都走 chrome.storage.sync 异步 IO）。
  * 这里改为「启动读一次 + 监听变更」，与悬浮岛（content.js 的 currentCfg）保持一致。 */
 let _cfg = null;
-let _cfgReady = CORE.loadConfig().then(c => (_cfg = c)).catch(() => (_cfg = { ...CORE.DEFAULTS }));
+// 关键：popup 拥有独立的 CORE 实例，必须自己把节假日缓存读进来，
+// 否则只会用内置的 2026 硬编码表（2026 假期过完后「节日」卡就消失了）。
+let _cfgReady = Promise.all([
+  CORE.loadConfig().then(c => (_cfg = c)).catch(() => (_cfg = { ...CORE.DEFAULTS })),
+  (CORE.loadHolidayCache ? CORE.loadHolidayCache() : Promise.resolve(false)),
+]).then(() => _cfg);
 function getConfig() { return _cfgReady.then(() => _cfg); }
 
 try {
   chrome.storage.onChanged.addListener(async (changes, area) => {
+    // local 区变化 = 节假日缓存更新（用户点了「立即更新」），需要重新应用
+    if (area === 'local' && changes.holidayCache) {
+      if (CORE.applyCachedDays && changes.holidayCache.newValue) {
+        CORE.applyCachedDays(changes.holidayCache.newValue);
+      }
+      render();
+      if ($('view-cal').classList.contains('on')) renderCalendar();
+      return;
+    }
     if (area !== 'sync') return;
     _cfg = await CORE.loadConfig();
     if (typeof THEME !== 'undefined' && THEME.applyToDOM) THEME.applyToDOM(_cfg, document.documentElement);
